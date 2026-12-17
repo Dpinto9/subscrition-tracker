@@ -29,6 +29,9 @@ export const sendReminders = serve(async(context) => {
             await sleepUntilReminder(context, `${daysBefore} days before reminder`, reminderDate);
         }
 
+        // The subscription may have been cancelled while the workflow was sleeping
+        if (!await isStillActive(context, `${daysBefore} days before status check`, subscriptionId)) return;
+
         if (dayjs().isSame(reminderDate, 'day')) {
             await triggerReminder(context, `${daysBefore} days before reminder`, subscription);
         }
@@ -40,6 +43,13 @@ export const sendReminders = serve(async(context) => {
 const fetchSubscription = async (context, subscriptionId) => {
     return await context.run('get Subscription', async () => {
         return Subscription.findById(subscriptionId).populate('user', 'name email');
+    });
+}
+
+const isStillActive = async (context, label, subscriptionId) => {
+    return await context.run(label, async () => {
+        const subscription = await Subscription.findById(subscriptionId).select('status');
+        return subscription?.status === 'active';
     });
 }
 
