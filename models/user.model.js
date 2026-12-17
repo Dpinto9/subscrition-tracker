@@ -19,9 +19,14 @@ const userSchema = new mongoose.Schema({
     password: {
         type: String,
         required: [true, 'Password is required'],
-        minLength: 6
+        minLength: 6,
+        select: false
     }
-}, {timestamps: true});
+}, {
+    timestamps: true,
+    // Never send the password hash in a response
+    toJSON: { transform: (doc, ret) => { delete ret.password; return ret; } }
+});
 
 const User = mongoose.model('User', userSchema);
 

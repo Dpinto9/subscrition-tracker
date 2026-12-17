@@ -31,4 +31,10 @@ const authorize = async (req, res, next) => {
     }
 }
 
+// Users can only read and change their own account
+export const onlySelf = (req, res, next) => {
+    if (req.user._id.toString() !== req.params.id) return res.status(403).json({ message: 'Forbidden' });
+    next();
+}
+
 export default authorize;

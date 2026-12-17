@@ -1,18 +1,15 @@
+import bcrypt from 'bcryptjs';
+
 import User from '../models/user.model.js';
 
-export const getUsers = async (req, res, next) => {
-    try {
-        // find all users
-        const users = await User.find();
-
-        res.status(200).json({
-            success: true,
-            data: users
-        })
-
-    } catch (error) {
-        next(error);
+const hashPassword = async (password) => {
+    if (typeof password !== 'string' || password.length < 6) {
+        const error = new Error('Password must have at least 6 characters');
+        error.statusCode = 400;
+        throw error;
     }
+
+    return bcrypt.hash(password, 10);
 }
 
 export const getUserById = async (req, res, next) => {
@@ -54,7 +51,7 @@ export const createUser = async (req, res, next) => {
         const user = await User.create({
             name,
             email,
-            password
+            password: await hashPassword(password)
         });
 
         res.status(201).json({
@@ -86,7 +83,7 @@ export const updateUser = async (req, res, next) => {
         // Update user fields
         if (name) user.name = name;
         if (email) user.email = email;
-        if (password) user.password = password;
+        if (password) user.password = await hashPassword(password);
 
         const updatedUser = await user.save();
 

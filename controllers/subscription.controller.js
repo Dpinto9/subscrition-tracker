@@ -51,7 +51,7 @@ export const getUserSubscriptions = async (req, res, next) => {
 
 export const getSubscriptions = async (req, res, next) => {
   try {
-    const subscriptions = await Subscription.find();
+    const subscriptions = await Subscription.find({ user: req.user._id });
 
     res.status(200).json({
       success: true,
@@ -64,7 +64,7 @@ export const getSubscriptions = async (req, res, next) => {
 
 export const getSubscriptionById = async (req, res, next) => {
   try {
-    const subscription = await Subscription.findById(req.params.id);
+    const subscription = await Subscription.findOne({ _id: req.params.id, user: req.user._id });
 
     if (!subscription) {
       const error = new Error("Subscription not found");
@@ -85,14 +85,14 @@ export const updateSubscription = async (req, res, next) => {
   try {
     const { id } = req.params;
 
-    const subscription = await Subscription.findById(id);
+    const subscription = await Subscription.findOne({ _id: id, user: req.user._id });
     if (!subscription) {
       const error = new Error("Subscription not found");
       error.statusCode = 404;
       throw error;
     }
 
-    subscription.set(req.body);
+    subscription.set({ ...req.body, user: req.user._id });
     const updatedSubscription = await subscription.save();
 
     res.status(200).json({
@@ -108,7 +108,7 @@ export const deleteSubscription = async (req, res, next) => {
   try {
     const { id } = req.params;
 
-    const subscription = await Subscription.findByIdAndDelete(id);
+    const subscription = await Subscription.findOneAndDelete({ _id: id, user: req.user._id });
     if (!subscription) {
       const error = new Error("Subscription not found");
       error.statusCode = 404;
@@ -129,8 +129,8 @@ export const cancelSubscription = async (req, res, next) => {
   try {
     const { id } = req.params;
 
-    const subscription = await Subscription.findByIdAndUpdate(
-        id,
+    const subscription = await Subscription.findOneAndUpdate(
+        { _id: id, user: req.user._id },
         {status: "cancelled"},
         {new: true}
     );
@@ -158,6 +158,7 @@ export const getUpcomingRenewals = async (req, res, next) => {
         const nextWeek = dayjs().add(7, 'day');
 
         const subscriptions = await Subscription.find({
+            user: req.user._id,
             renewalDate: { 
                 $gt: now.toDate(), // greater than      
                 $lte: nextWeek.toDate() // smaller than

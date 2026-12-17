@@ -54,7 +54,7 @@ export const signIn = async (req, res, next) => {
     try {
         const { email, password } = req.body;
 
-        const user = await User.findOne( { email } );
+        const user = await User.findOne( { email } ).select('+password');
 
         if (!user) {
             const error = new Error('User not found');
